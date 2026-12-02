@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="notranslate" translate="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Zoveo Reels ✨ - منصة الفيديوهات وأرباح صناع المحتوى</title>
+<style>
+  :root {
+    --bg: #07070b;
+    --surface: #12121a;
+    --surface-2: #1c1c28;
+    --primary: #8b5cf6;
+    --accent: #f59e0b;
+    --success: #10b981;
+    --danger: #ef4444;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --border: rgba(255,255,255,0.12);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+  body { background: #000; color: var(--text); height: 100dvh; display: flex; justify-content: center; overflow: hidden; }
+  .app-shell {
+    width: 100%; max-width: 480px; height: 100dvh; background: var(--bg);
+    position: relative; display: flex; flex-direction: column; overflow: hidden;
+    border-left: 1px solid var(--border); border-right: 1px solid var(--border);
+  }
+  /* Header */
+  .top-bar {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 30;
+    padding: 12px 16px; display: flex; justify-content: space-between; align-items: center;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.85), transparent);
+  }
+  .brand { font-weight: 800; font-size: 1.15rem; display: flex; align-items: center; gap: 6px; }
+  .badge-plan {
+    background: rgba(139,92,246,0.25); border: 1px solid var(--primary);
+    color: #ddd6fe; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+  }
+  .badge-plan.pro { background: rgba(245,158,11,0.25); border-color: var(--accent); color: #fde68a; }
+
+  /* Views */
+  .view { display: none; flex: 1; height: calc(100dvh - 64px); overflow-y: auto; }
+  .view.active { display: block; }
+  #view-reels { overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; }
+  #view-reels::-webkit-scrollbar { display: none; }
+
+  /* Reel Card */
+  .reel-item {
+    height: calc(100dvh - 64px); width: 100%; scroll-snap-align: start;
+    position: relative; display: flex; flex-direction: column; justify-content: flex-end;
+    padding: 18px 16px 24px 74px; background: #0f172a; border-bottom: 1px solid #1e293b;
+  }
+  .reel-visual {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    flex-direction: column; text-align: center; padding: 24px; pointer-events: none;
+  }
+  .reel-emoji { font-size: 4.5rem; margin-bottom: 14px; filter: drop-shadow(0 8px 20px rgba(0,0,0,0.6)); }
+  .reel-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.2) 45%, rgba(0,0,0,0.55) 100%);
+    pointer-events: none;
+  }
+  .reel-info { position: relative; z-index: 10; }
+  .creator-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .creator-name { font-weight: 700; font-size: 0.98rem; }
+  .boost-tag { background: var(--accent); color: #000; font-size: 0.7rem; font-weight: 800; padding: 2px 7px; border-radius: 6px; }
+  .follow-btn {
+    background: var(--primary); color: #fff; border: none; padding: 4px 12px;
+    border-radius: 999px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+  }
+  .follow-btn.following { background: rgba(255,255,255,0.2); }
+  .reel-desc { font-size: 0.9rem; line-height: 1.45; color: #e2e8f0; margin-bottom: 8px; }
+  .reel-meta { font-size: 0.78rem; color: var(--muted); display: flex; gap: 12px; }
+
+  /* Fixed Right Action Sidebar on Reels */
+  .reel-sidebar {
+    position: absolute; left: 12px; bottom: 26px; z-index: 20;
+    display: flex; flex-direction: column; gap: 16px; align-items: center;
+  }
+  .action-btn {
+    background: rgba(18,18,26,0.75); backdrop-filter: blur(6px);
+    border: 1px solid var(--border); color: #fff; width: 46px; height: 46px;
+    border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 1.2rem; transition: 0.2s;
+  }
+  .action-btn:active { transform: scale(0.92); }
+  .action-btn.liked { color: #ef4444; border-color: #ef4444; }
+  .action-label { font-size: 0.7rem; margin-top: 3px; color: #e2e8f0; font-weight: 600; text-align: center; }
+
+  /* Ad Slide */
+  .ad-slide {
+    background: radial-gradient(circle at top, #311042, #09090f) !important;
+    padding: 24px !important; justify-content: center !important; align-items: center; text-align: center;
+  }
+  .ad-box {
+    position: relative; z-index: 15; background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(245,158,11,0.4); border-radius: 20px; padding: 24px; width: 100%;
+  }
+  .ad-tag { display: inline-block; background: var(--accent); color: #000; font-weight: 800; font-size: 0.75rem; padding: 3px 10px; border-radius: 999px; margin-bottom: 12px; }
+
+  /* Standard Inner Views */
+  .page-pad { padding: 66px 16px 28px; }
+  .sec-title { font-size: 1.2rem; font-weight: 800; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 16px; margin-bottom: 14px;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .stat-box { background: var(--surface-2); padding: 14px; border-radius: 14px; border: 1px solid var(--border); }
+  .stat-val { font-size: 1.35rem; font-weight: 800; color: var(--success); margin-top: 4px; }
+  .stat-lbl { font-size: 0.78rem; color: var(--muted); }
+
+  /* Progress Bars */
+  .prog-wrap { margin-bottom: 12px; }
+  .prog-head { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 6px; }
+  .prog-bar { height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+  .prog-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--success)); transition: width 0.3s; }
+
+  /* Buttons & Inputs */
+  .btn {
+    width: 100%; padding: 12px; border-radius: 12px; border: none; font-weight: 700;
+    font-size: 0.92rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-accent { background: var(--accent); color: #000; }
+  .btn-success { background: var(--success); color: #000; }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  input, select, textarea {
+    width: 100%; background: var(--surface-2); border: 1px solid var(--border);
+    color: var(--text); padding: 11px 12px; border-radius: 10px; margin-bottom: 10px; font-size: 0.9rem;
+  }
+
+  /* Explore Grid */
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 12px; scrollbar-width: none; }
+  .chip {
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    padding: 6px 14px; border-radius: 999px; font-size: 0.8rem; white-space: nowrap; cursor: pointer;
+  }
+  .chip.active { background: var(--primary); border-color: var(--primary); }
+  .explore-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .exp-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; min-height: 150px;
+  }
+
+  /* Plan Cards */
+  .plan-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    padding: 16px; margin-bottom: 12px; position: relative;
+  }
+  .plan-card.selected { border-color: var(--success); box-shadow: 0 0 0 1px var(--success); }
+  .plan-price { font-size: 1.4rem; font-weight: 800; color: var(--accent); margin: 6px 0; }
+  .plan-list { list-style: none; font-size: 0.84rem; color: #cbd5e1; margin: 10px 0 14px; }
+  .plan-list li { margin-bottom: 6px; }
+
+  /* Bottom Navigation - Always Visible & Fixed */
+  .bottom-nav {
+    height: 64px; background: #0c0c14; border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: repeat(6, 1fr); align-items: center; z-index: 40;
+  }
+  .nav-item {
+    background: none; border: none; color: var(--muted); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 3px; font-size: 0.68rem; cursor: pointer; height: 100%;
+  }
+  .nav-item span.ico { font-size: 1.2rem; }
+  .nav-item.active { color: #fff; font-weight: 700; }
+  .nav-item.publish-btn span.ico {
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    color: #fff; width: 34px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+  }
+
+  /* Modal / Drawer */
+  .modal {
+    position: absolute; inset: 0; background: rgba(0,0,0,0.8); z-index: 60;
+    display: none; align-items: flex-end;
+  }
+  .modal.open { display: flex; }
+  .modal-sheet {
+    background: var(--surface); width: 100%; border-top-left-radius: 22px; border-top-right-radius: 22px;
+    padding: 20px 16px 28px; border-top: 1px solid var(--border); max-height: 75dvh; overflow-y: auto;
+  }
+  .toast {
+    position: absolute; top: 58px; left: 16px; right: 16px; background: #1e293b;
+    border: 1px solid var(--success); color: #fff; padding: 10px 14px; border-radius: 12px;
+    font-size: 0.84rem; z-index: 80; display: none; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- Top Bar -->
+  <div class="top-bar">
+    <div class="brand">Zoveo Reels <span>✨</span></div>
+    <button id="top-plan-badge" class="badge-plan" onclick="switchTab('plans')">الباقة: مجانية (55%)</button>
+  </div>
+
+  <!-- Notification Toast -->
+  <div id="toast" class="toast"></div>
+
+  <!-- 1. VIEW: REELS FEED -->
+  <div id="view-reels" class="view active"></div>
+
+  <!-- 2. VIEW: EXPLORE -->
+  <div id="view-explore" class="view page-pad">
+    <div class="sec-title"><span>🔍 استكشف الريلز</span></div>
+    <input type="text" id="search-input" placeholder="ابحث عن فيديو، قناة، أو تخصص..." oninput="renderExplore()">
+    <div class="chips" id="category-chips"></div>
+    <div class="explore-grid" id="explore-grid"></div>
+  </div>
+
+  <!-- 3. VIEW: PUBLISH NEW REEL -->
+  <div id="view-publish" class="view page-pad">
+    <div class="sec-title"><span>➕ نشر ريلز جديد</span></div>
+    <div class="card">
+      <label style="font-size:0.84rem;color:var(--muted);display:block;margin-bottom:6px;">عنوان ووصف الفيديو</label>
+      <textarea id="pub-desc" rows="3" placeholder="اكتب وصفاً جذاباً لمقطع الريلز الخاص بك..."></textarea>
+      <label style="font-size:0.84rem;color:var(--muted);display:block;margin-bottom:6px;">التصنيف</label>
+      <select id="pub-cat">
+        <option value="تقنية وذكاء اصطناعي">تقنية وذكاء اصطناعي</option>
+        <option value="أسواق مالية وتداول">أسواق مالية وتداول</option>
+        <option value="سفر وسياحة">سفر وسياحة</option>
+        <option value="قصص وأنيميشن 3D">قصص وأنيميشن 3D</option>
+        <option value="ريادة وأعمال">ريادة وأعمال</option>
+      </select>
+      <label style="font-size:0.84rem;color:var(--muted);display:block;margin-bottom:6px;">أيقونة / غلاف المعاينة</label>
+      <select id="pub-emoji">
+        <option value="🎬">🎬 مشهد سينمائي</option>
+        <option value="🤖">🤖 ذكاء اصطناعي</option>
+        <option value="📈">📈 تحليل وأسواق</option>
+        <option value="🌍">🌍 مغامرة وسفر</option>
+        <option value="🚀">🚀 مشروع ونجاح</option>
+      </select>
+      <button class="btn btn-primary" onclick="publishReel()">نشر الفيديو الآن 🚀</button>
+    </div>
+  </div>
+
+  <!-- 4. VIEW: SUBSCRIPTION PLANS -->
+  <div id="view-plans" class="view page-pad">
+    <div class="sec-title"><span>💎 باقات الاشتراك والمزايا</span></div>
+
+    <div class="plan-card" id="plan-free">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>الباقة المجانية (Free)</strong>
+        <span style="font-size:0.75rem;color:var(--muted);">الأساسية</span>
+      </div>
+      <div class="plan-price">$0 <span style="font-size:0.8rem;color:var(--muted);">/ شهرياً</span></div>
+      <ul class="plan-list">
+        <li>✅ تصفح غير محدود لمقاطع الريلز مع فواصل إعلانية.</li>
+        <li>✅ حصة <strong>أرباح صانع المحتوى: 55%</strong> من العوائد.</li>
+        <li>✅ التقديم لتفعيل الربح عند بلوغ <strong>50 مشتركاً</strong> و 10,000 مشاهدة.</li>
+      </ul>
+      <button class="btn btn-outline" onclick="selectPlan('free')">تفعيل الباقة المجانية</button>
+    </div>
+
+    <div class="plan-card" id="plan-vip">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>باقة المشاهد VIP</strong>
+        <span style="background:var(--primary);padding:2px 8px;border-radius:6px;font-size:0.72rem;">بدون إعلانات</span>
+      </div>
+      <div class="plan-price">$6.99 <span style="font-size:0.8rem;color:var(--muted);">/ شهرياً</span></div>
+      <ul class="plan-list">
+        <li>✅ <strong>إزالة الفواصل الإعلانية بالكامل</strong> أثناء التصفح.</li>
+        <li>✅ تفعيل زر <strong>تنزيل الريلز (📥)</strong> للمشاهدة بدون إنترنت.</li>
+        <li>✅ جودة تشغيل فائقة Full HD 1080p.</li>
+      </ul>
+      <button class="btn btn-primary" onclick="selectPlan('vip')">اشترك في VIP الآن</button>
+    </div>
+
+    <div class="plan-card" id="plan-pro">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>صانع المحتوى المحترف (Creator Pro)</strong>
+        <span style="background:var(--accent);color:#000;font-weight:800;padding:2px 8px;border-radius:6px;font-size:0.72rem;">الأعلى ربحاً</span>
+      </div>
+      <div class="plan-price">$19.99 <span style="font-size:0.8rem;color:var(--muted);">/ شهرياً</span></div>
+      <ul class="plan-list">
+        <li>✅ رفع حصة <strong>أرباح صانع المحتوى إلى 70%</strong> تلقائياً.</li>
+        <li>✅ <strong>أولوية الظهور (🚀 Boost)</strong> لفيديوهاتك في الريلز والاستكشف.</li>
+        <li>✅ إزالة الإعلانات بالكامل + تفعيل زر <strong>تنزيل الريلز (📥)</strong>.</li>
+      </ul>
+      <button class="btn btn-accent" onclick="selectPlan('pro')">ترقية إلى Creator Pro 👑</button>
+    </div>
+  </div>
+
+  <!-- 5. VIEW: CREATOR EARNINGS & CONDITIONS -->
+  <div id="view-earnings" class="view page-pad">
+    <div class="sec-title">
+      <span>💰 أرباح صانع المحتوى</span>
+      <span id="monetize-badge" style="font-size:0.75rem;padding:4px 10px;border-radius:999px;background:rgba(239,68,68,0.2);color:#fca5a5;">غير مفعّل بعد</span>
+    </div>
+
+    <div class="grid-2">
+      <div class="stat-box">
+        <div class="stat-lbl">رصيد أرباح صانع المحتوى</div>
+        <div class="stat-val" id="earn-balance">$18.40</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">نسبة مشاركة الأرباح</div>
+        <div class="stat-val" id="earn-share" style="color:var(--accent);">55%</div>
+      </div>
+    </div>
+
+    <!-- Channel Monetization Conditions Panel -->
+    <div class="card">
+      <div style="font-weight:800;margin-bottom:10px;">📋 شروط تفعيل أرباح القناة</div>
+      <div class="prog-wrap">
+        <div class="prog-head">
+          <span>المشتركون في القناة</span>
+          <span id="subs-text">32 / 50 مشترك</span>
+        </div>
+        <div class="prog-bar"><div class="prog-fill" id="subs-bar" style="width:64%;"></div></div>
+      </div>
+      <div class="prog-wrap">
+        <div class="prog-head">
+          <span>إجمالي المشاهدات</span>
+          <span id="views-text">7,400 / 10,000 مشاهدة</span>
+        </div>
+        <div class="prog-bar"><div class="prog-fill" id="views-bar" style="width:74%;"></div></div>
+      </div>
+      <button id="btn-complete-cond" class="btn btn-success" onclick="completeConditions()">محاكاة إكمال الشروط وتفعيل الأرباح ✅</button>
+    </div>
+
+    <!-- Withdrawal Panel -->
+    <div class="card">
+      <div style="font-weight:800;margin-bottom:10px;">🏦 سحب أرباح صانع المحتوى (الحد الأدنى $50)</div>
+      <select id="withdraw-method">
+        <option value="تحويل بنكي (IBAN)">تحويل بنكي مباشر (IBAN)</option>
+        <option value="PayPal">محفظة PayPal</option>
+        <option value="Payoneer">حساب Payoneer</option>
+      </select>
+      <input type="text" id="withdraw-account" placeholder="أدخل رقم الآيبان (IBAN) أو إيميل الحساب...">
+      <button class="btn btn-primary" onclick="requestWithdraw()">طلب سحب الأرباح 💸</button>
+    </div>
+  </div>
+
+  <!-- 6. VIEW: PROFILE -->
+  <div id="view-profile" class="view page-pad">
+    <div class="card" style="text-align:center;">
+      <div style="font-size:3.2rem;margin-bottom:6px;">👤</div>
+      <div style="font-weight:800;font-size:1.15rem;">@zoveo_creator</div>
+      <div id="profile-plan-label" style="font-size:0.82rem;color:var(--accent);margin:4px 0 12px;">العضوية: الباقة المجانية</div>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div class="stat-box">
+          <div class="stat-lbl">المشتركون</div>
+          <div class="stat-val" id="prof-subs" style="color:#fff;">32</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-lbl">المشاهدات</div>
+          <div class="stat-val" id="prof-views" style="color:#fff;">7,400</div>
+        </div>
+      </div>
+      <button class="btn btn-accent" onclick="switchTab('plans')">إدارة الاشتراك والباقات 💎</button>
+    </div>
+
+    <div class="sec-title"><span>🎥 فيديوهاتي المنشورة</span></div>
+    <div id="my-videos-list"></div>
+  </div>
+
+  <!-- Comments Drawer Modal -->
+  <div id="comments-modal" class="modal" onclick="if(event.target===this) closeComments()">
+    <div class="modal-sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <strong>💬 التعليقات التفاعلية</strong>
+        <button onclick="closeComments()" style="background:none;border:none;color:#fff;font-size:1.2rem;cursor:pointer;">✕</button>
+      </div>
+      <div id="comments-list" style="margin-bottom:12px;font-size:0.86rem;"></div>
+      <div style="display:flex;gap:8px;">
+        <input type="text" id="new-comment-input" placeholder="اكتب تعليقك هنا..." style="margin:0;">
+        <button class="btn btn-primary" style="width:auto;padding:0 16px;" onclick="addComment()">إرسال</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fixed Bottom Navigation Bar (All 6 Panels Locked) -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" id="nav-reels" onclick="switchTab('reels')">
+      <span class="ico">🎬</span><span>الريلز</span>
+    </button>
+    <button class="nav-item" id="nav-explore" onclick="switchTab('explore')">
+      <span class="ico">🔍</span><span>استكشف</span>
+    </button>
+    <button class="nav-item publish-btn" id="nav-publish" onclick="switchTab('publish')">
+      <span class="ico">+</span><span>نشر</span>
+    </button>
+    <button class="nav-item" id="nav-plans" onclick="switchTab('plans')">
+      <span class="ico">💎</span><span>الباقات</span>
+    </button>
+    <button class="nav-item" id="nav-earnings" onclick="switchTab('earnings')">
+      <span class="ico">💰</span><span>أرباحي</span>
+    </button>
+    <button class="nav-item" id="nav-profile" onclick="switchTab('profile')">
+      <span class="ico">👤</span><span>حسابي</span>
+    </button>
+  </nav>
+</div>
+
+<script>
+  const state = {
+    plan: 'free', // free | vip | pro
+    subs: 32,
+    views: 7400,
+    balance: 18.40,
+    monetized: false,
+    activeCategory: 'الكل',
+    currentCommentReelId: null,
+    reels: [
+      {
+        id: 1,
+        creator: '@zoveo_creator',
+        desc: 'كيف تبني مشروع ذكاء اصطناعي متكامل وتبدأ بتحقيق الأرباح في 2026 🚀✨',
+        category: 'تقنية وذكاء اصطناعي',
+        emoji: '🤖',
+        bg: 'linear-gradient(135deg, #1e1b4b, #312e81)',
+        likes: 420,
+        liked: false,
+        following: false,
+        boosted: true,
+        comments: ['شرح ممتاز ومختصر!', 'بالتوفيق في المنصة الجديدة 🔥']
+      },
+      {
+        id: 2,
+        creator: '@istanbul_vibes',
+        desc: 'جولة مسائية ساحرة على مضيق البوسفور في إسطنبول وقت الغروب 🌅🇹🇷',
+        category: 'سفر وسياحة',
+        emoji: '🕌',
+        bg: 'linear-gradient(135deg, #3f1d38, #1e1b4b)',
+        likes: 890,
+        liked: false,
+        following: true,
+        boosted: false,
+        comments: ['منظر يأخذ العقل 😍']
+      },
+      {
+        id: 3,
+        creator: '@3d_studio_ar',
+        desc: 'مشهد أنيميشن 3D سينمائي لمدينة مستقبلية تعمل بالطاقة النظيفة 🏙️⚡',
+        category: 'قصص وأنيميشن 3D',
+        emoji: '🎬',
+        bg: 'linear-gradient(135deg, #064e3b, #0f172a)',
+        likes: 615,
+        liked: false,
+        following: false,
+        boosted: true,
+        comments: ['جودة الألوان رهيبة!']
+      }
+    ]
+  };
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 3000);
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('view-' + tab).classList.add('active');
+    const nav = document.getElementById('nav-' + tab);
+    if (nav) nav.classList.add('active');
+
+    if (tab === 'reels') renderReels();
+    if (tab === 'explore') renderExplore();
+    if (tab === 'plans') updatePlansUI();
+    if (tab === 'earnings') updateEarningsUI();
+    if (tab === 'profile') updateProfileUI();
+  }
+
+  function getSharePercent() {
+    return state.plan === 'pro' ? 70 : 55;
+  }
+
+  function renderReels() {
+    const container = document.getElementById('view-reels');
+    let html = '';
+    state.reels.forEach((r, idx) => {
+      html += `
+        <div class="reel-item" style="background:${r.bg}">
+          <div class="reel-visual">
+            <div class="reel-emoji">${r.emoji}</div>
+            <div style="font-size:0.85rem;color:rgba(255,255,255,0.75);background:rgba(0,0,0,0.4);padding:6px 14px;border-radius:999px;">▶ فيديو عمودي تفاعلي</div>
+          </div>
+          <div class="reel-overlay"></div>
+
+          <!-- Fixed Sidebar Actions -->
+          <div class="reel-sidebar">
+            <div>
+              <button class="action-btn ${r.liked ? 'liked' : ''}" onclick="toggleLike(${r.id})">❤️</button>
+              <div class="action-label">${r.likes}</div>
+            </div>
+            <div>
+              <button class="action-btn" onclick="openComments(${r.id})">💬</button>
+              <div class="action-label">${r.comments.length}</div>
+            </div>
+            <div>
+              <button class="action-btn" onclick="shareReel(${r.id})">↗️</button>
+              <div class="action-label">مشاركة</div>
+            </div>
+            <div>
+              <button class="action-btn" onclick="downloadReel(${r.id})">📥</button>
+              <div class="action-label">تنزيل</div>
+            </div>
+          </div>
+
+          <div class="reel-info">
+            <div class="creator-row">
+              <span class="creator-name">${r.creator}</span>
+              ${r.boosted ? '<span class="boost-tag">🚀 Boost</span>' : ''}
+              <button class="follow-btn ${r.following ? 'following' : ''}" onclick="toggleFollow(${r.id})">
+                ${r.following ? 'متابَع ✓' : '+ متابعة'}
+              </button>
+            </div>
+            <div class="reel-desc">${r.desc}</div>
+            <div class="reel-meta">
+              <span>#${r.category}</span>
+              <span>• اسحب للأسفل للمزيد</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Sponsored Ad Slide between Reels (Hidden for VIP & Creator Pro)
+      if (state.plan === 'free' && idx < state.reels.length - 1) {
+        const earned = (0.20 * (getSharePercent() / 100)).toFixed(2);
+        html += `
+          <div class="reel-item ad-slide">
+            <div class="ad-box">
+              <span class="ad-tag">إعلان ممول • فاصل بين الفيديوهات</span>
+              <div style="font-size:3rem;margin:10px 0;">📢</div>
+              <h3 style="margin-bottom:8px;">اعرض إعلانك لآلاف المهتمين يومياً</h3>
+              <p style="font-size:0.85rem;color:#cbd5e1;margin-bottom:16px;">
+                مشاهدة هذا الإعلان تضيف تلقائياً <strong>$${earned}</strong> إلى رصيد <strong>أرباح صانع المحتوى (${getSharePercent()}%)</strong>.
+              </p>
+              <button class="btn btn-success" style="margin-bottom:8px;" onclick="claimAdView()">احتساب مشاهدة الإعلان (+$${earned}) 💰</button>
+              <button class="btn btn-outline" onclick="switchTab('plans')">إزالة الإعلانات عبر باقة VIP 💎</button>
+            </div>
+          </div>
+        `;
+      }
+    });
+    container.innerHTML = html;
+  }
+
+  function toggleLike(id) {
+    const r = state.reels.find(x => x.id === id);
+    if (!r) return;
+    r.liked = !r.liked;
+    r.likes += r.liked ? 1 : -1;
+    renderReels();
+  }
+
+  function toggleFollow(id) {
+    const r = state.reels.find(x => x.id === id);
+    if (!r) return;
+    r.following = !r.following;
+    if (r.following) {
+      state.subs += 1;
+      showToast('تمت المتابعة! زاد عدد المشتركين لديك إلى ' + state.subs);
+    } else {
+      state.subs = Math.max(0, state.subs - 1);
+    }
+    renderReels();
+  }
+
+  function downloadReel(id) {
+    if (state.plan === 'free') {
+      showToast('🔒 تنزيل الريلز متاح لمشتركي VIP و Creator Pro فقط!');
+      switchTab('plans');
+      return;
+    }
+    showToast('📥 جاري تنزيل مقطع الريلز بجودة 1080p إلى هاتفك...');
+  }
+
+  function shareReel(id) {
+    showToast('🔗 تم نسخ رابط مقطع الريلز لمشاركته!');
+  }
+
+  function claimAdView() {
+    const share = getSharePercent();
+    const reward = 0.20 * (share / 100);
+    state.balance += reward;
+    state.views += 150;
+    showToast(`💰 تمت إضافة $${reward.toFixed(2)} إلى أرباح صانع المحتوى (${share}%)!`);
+  }
+
+  function openComments(id) {
+    state.currentCommentReelId = id;
+    const r = state.reels.find(x => x.id === id);
+    const list = document.getElementById('comments-list');
+    list.innerHTML = r.comments.map(c => `<div style="padding:8px;background:var(--surface-2);border-radius:10px;margin-bottom:6px;">💬 ${c}</div>`).join('');
+    document.getElementById('comments-modal').classList.add('open');
+  }
+
+  function closeComments() {
+    document.getElementById('comments-modal').classList.remove('open');
+  }
+
+  function addComment() {
+    const inp = document.getElementById('new-comment-input');
+    const txt = inp.value.trim();
+    if (!txt) return;
+    const r = state.reels.find(x => x.id === state.currentCommentReelId);
+    if (r) {
+      r.comments.push(txt);
+      inp.value = '';
+      openComments(r.id);
+      renderReels();
+    }
+  }
+
+  function renderExplore() {
+    const cats = ['الكل', 'تقنية وذكاء اصطناعي', 'أسواق مالية وتداول', 'سفر وسياحة', 'قصص وأنيميشن 3D', 'ريادة وأعمال'];
+    document.getElementById('category-chips').innerHTML = cats.map(c =>
+      `<button class="chip ${state.activeCategory === c ? 'active' : ''}" onclick="setCategory('${c}')">${c}</button>`
+    ).join('');
+
+    const q = (document.getElementById('search-input').value || '').toLowerCase();
+    const filtered = state.reels.filter(r => {
+      const matchCat = state.activeCategory === 'الكل' || r.category === state.activeCategory;
+      const matchQ = r.desc.toLowerCase().includes(q) || r.creator.toLowerCase().includes(q);
+      return matchCat && matchQ;
+    });
+
+    document.getElementById('explore-grid').innerHTML = filtered.map(r => `
+      <div class="exp-card" onclick="switchTab('reels')">
+        <div style="font-size:2.4rem;margin-bottom:8px;">${r.emoji}</div>
+        <div style="font-size:0.82rem;font-weight:700;margin-bottom:6px;">${r.desc.slice(0, 52)}...</div>
+        <div style="font-size:0.74rem;color:var(--muted);display:flex;justify-content:space-between;">
+          <span>${r.creator}</span>
+          <span>❤️ ${r.likes}</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function setCategory(c) {
+    state.activeCategory = c;
+    renderExplore();
+  }
+
+  function publishReel() {
+    const desc = document.getElementById('pub-desc').value.trim();
+    const cat = document.getElementById('pub-cat').value;
+    const emoji = document.getElementById('pub-emoji').value;
+    if (!desc) {
+      showToast('⚠️ يرجى كتابة وصف للفيديو أولاً');
+      return;
+    }
+    state.reels.unshift({
+      id: Date.now(),
+      creator: '@zoveo_creator',
+      desc,
+      category: cat,
+      emoji,
+      bg: 'linear-gradient(135deg, #2e1065, #0f172a)',
+      likes: 1,
+      liked: true,
+      following: true,
+      boosted: state.plan === 'pro',
+      comments: ['تم النشر للتو ✨']
+    });
+    document.getElementById('pub-desc').value = '';
+    showToast('✅ تم نشر فيديو الريلز بنجاح!');
+    switchTab('reels');
+  }
+
+  function selectPlan(plan) {
+    state.plan = plan;
+    const badge = document.getElementById('top-plan-badge');
+    if (plan === 'free') {
+      badge.textContent = 'الباقة: مجانية (55%)';
+      badge.className = 'badge-plan';
+      showToast('تم التبديل إلى الباقة المجانية');
+    } else if (plan === 'vip') {
+      badge.textContent = 'عضو VIP • بدون إعلانات';
+      badge.className = 'badge-plan';
+      showToast('🎉 تم تفعيل باقة VIP! اختفت الإعلانات وتفعّل التنزيل');
+    } else if (plan === 'pro') {
+      badge.textContent = 'Creator Pro 👑 (70%)';
+      badge.className = 'badge-plan pro';
+      showToast('👑 تم تفعيل Creator Pro! ارتفعت أرباح صانع المحتوى إلى 70%');
+    }
+    updatePlansUI();
+  }
+
+  function updatePlansUI() {
+    ['free', 'vip', 'pro'].forEach(p => {
+      document.getElementById('plan-' + p).classList.toggle('selected', state.plan === p);
+    });
+  }
+
+  function updateEarningsUI() {
+    const share = getSharePercent();
+    document.getElementById('earn-balance').textContent = '$' + state.balance.toFixed(2);
+    document.getElementById('earn-share').textContent = share + '%';
+
+    const subPct = Math.min(100, Math.round((state.subs / 50) * 100));
+    const viewPct = Math.min(100, Math.round((state.views / 10000) * 100));
+    document.getElementById('subs-text').textContent = `${state.subs} / 50 مشترك`;
+    document.getElementById('subs-bar').style.width = subPct + '%';
+    document.getElementById('views-text').textContent = `${state.views.toLocaleString()} / 10,000 مشاهدة`;
+    document.getElementById('views-bar').style.width = viewPct + '%';
+
+    const badge = document.getElementById('monetize-badge');
+    if (state.monetized || (state.subs >= 50 && state.views >= 10000)) {
+      state.monetized = true;
+      badge.textContent = 'مفعّل للربح ✅';
+      badge.style.background = 'rgba(16,185,129,0.2)';
+      badge.style.color = '#6ee7b7';
+      document.getElementById('btn-complete-cond').textContent = 'تم استيفاء الشروط وتفعيل الأرباح بنجاح ✅';
+    }
+  }
+
+  function completeConditions() {
+    state.subs = Math.max(state.subs, 50);
+    state.views = Math.max(state.views, 10000);
+    state.monetized = true;
+    updateEarningsUI();
+    showToast('🎉 مبروك! تم استيفاء شرط الـ 50 مشتركاً وتفعيل أرباح صانع المحتوى');
+  }
+
+  function requestWithdraw() {
+    const acc = document.getElementById('withdraw-account').value.trim();
+    if (state.balance < 50) {
+      showToast('⚠️ الحد الأدنى للسحب هو $50.00 (رصيدك الحالي $' + state.balance.toFixed(2) + ')');
+      return;
+    }
+    if (!acc) {
+      showToast('⚠️ يرجى إدخال بيانات الحساب البنكي أو المحفظة');
+      return;
+    }
+    showToast('✅ تم إرسال طلب سحب $' + state.balance.toFixed(2) + ' بنجاح!');
+    state.balance = 0;
+    updateEarningsUI();
+  }
+
+  function updateProfileUI() {
+    const names = { free: 'الباقة المجانية (55%)', vip: 'مشاهد VIP (بدون إعلانات)', pro: 'Creator Pro 👑 (70%)' };
+    document.getElementById('profile-plan-label').textContent = 'العضوية: ' + names[state.plan];
+    document.getElementById('prof-subs').textContent = state.subs;
+    document.getElementById('prof-views').textContent = state.views.toLocaleString();
+
+    const mine = state.reels.filter(r => r.creator === '@zoveo_creator');
+    document.getElementById('my-videos-list').innerHTML = mine.map(r => `
+      <div class="card" style="display:flex;align-items:center;gap:12px;">
+        <div style="font-size:2rem;">${r.emoji}</div>
+        <div style="flex:1;">
+          <div style="font-size:0.86rem;font-weight:700;">${r.desc}</div>
+          <div style="font-size:0.75rem;color:var(--muted);margin-top:4px;">❤️ ${r.likes} إعجاب • 💬 ${r.comments.length} تعليق</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // Init
+  renderReels();
+</script>
+</body>
+</html>
